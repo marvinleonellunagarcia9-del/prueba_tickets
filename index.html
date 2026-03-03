@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Soporte IT</title>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: var(--bg-color); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .contenedor { 
+            background-color: white; 
+            padding: 40px; 
+            border-radius: 10px; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1); 
+            width: 100%; 
+            max-width: 450px; 
+        }
+        h2 { 
+            color: var(--primary-color); 
+            text-align: center; 
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+        label { 
+            font-weight: 600; 
+            margin-top: 15px; 
+            display: block; 
+            color: var(--text-color); 
+            font-size: 14px;
+        }
+        input, select, textarea { 
+            width: 100%; 
+            padding: 12px; 
+            margin-top: 8px; 
+            border: 1px solid #ccc; 
+            border-radius: 6px; 
+            box-sizing: border-box; 
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 5px rgba(0,86,179,0.3);
+        }
+        button { 
+            width: 100%; 
+            padding: 14px; 
+            background-color: var(--primary-color); 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            font-weight: bold;
+            cursor: pointer; 
+            margin-top: 25px; 
+            transition: background-color 0.3s ease;
+        }
+        button:hover { 
+            background-color: #004494; 
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        #mensaje { 
+            display: none; 
+            text-align: center; 
+            margin-top: 20px; 
+            font-weight: bold; 
+            padding: 10px;
+            border-radius: 6px;
+        }
+        .exito { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<div class="contenedor">
+    <h2>Tickets de Soporte IT</h2>
+    <form id="ticketForm">
+        <label for="usuario">Nombre del Colaborador:</label>
+        <input type="text" id="usuario" required placeholder="Ej. Ana de Recursos Humanos">
+        
+        <label for="descripcion">Descripción del Problema:</label>
+        <textarea id="descripcion" rows="4" required placeholder="Describe detalladamente qué está fallando..."></textarea>
+        
+        <label for="importancia">Nivel de Urgencia:</label>
+        <select id="importancia">
+            <option value="Baja">Baja (No afecta mis tareas principales)</option>
+            <option value="Media" selected>Media (Afecta mi trabajo pero puedo continuar)</option>
+            <option value="Alta">Alta (Estoy detenido, no puedo trabajar)</option>
+            <option value="Crítica">Crítica (Fallo general o caída de servidor)</option>
+        </select>
+        
+        <button type="submit" id="btnEnviar">Enviar Ticket</button>
+    </form>
+    <div id="mensaje"></div>
+</div>
+
+<script>
+    // 1. CONFIGURACIÓN DE TU FIREBASE
+    // (Reemplazaremos esto cuando crees el proyecto en Firebase)
+    const firebaseConfig = {
+        apiKey: "TU_API_KEY",
+        authDomain: "tu-proyecto.firebaseapp.com",
+        projectId: "tu-proyecto",
+        storageBucket: "tu-proyecto.appspot.com",
+        messagingSenderId: "123456789",
+        appId: "1:123456789:web:abcdef"
+    };
+
+    // 2. Inicializar Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // 3. Lógica al enviar el formulario
+    document.getElementById('ticketForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const btnEnviar = document.getElementById('btnEnviar');
+        const mensajeDiv = document.getElementById('mensaje');
+        
+        // Deshabilitar botón mientras se procesa
+        btnEnviar.disabled = true;
+        btnEnviar.innerText = "Enviando...";
+        mensajeDiv.style.display = 'none';
+
+        try {
+            // Recoger valores del formulario
+            const usuario = document.getElementById('usuario').value;
+            const descripcion = document.getElementById('descripcion').value;
+            const importancia = document.getElementById('importancia').value;
+
+            // Guardar en la colección "tickets" de Firestore
+            await db.collection("tickets").add({
+                usuario: usuario,
+                descripcion: descripcion,
+                importancia: importancia,
+                estado: "Abierto",
+                fechaCreacion: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            // Mostrar mensaje de éxito
+            mensajeDiv.className = "exito";
+            mensajeDiv.innerText = "✅ ¡Ticket enviado a IT exitosamente!";
+            mensajeDiv.style.display = 'block';
+            document.getElementById('ticketForm').reset();
+
+        } catch (error) {
+            // Mostrar error (normal en este punto porque las claves son de prueba)
+            console.error("Error añadiendo el ticket: ", error);
+            mensajeDiv.className = "error";
+            mensajeDiv.innerText = "❌ Faltan las credenciales reales de Firebase.";
+            mensajeDiv.style.display = 'block';
+        } finally {
+            // Restaurar botón
+            btnEnviar.disabled = false;
+            btnEnviar.innerText = "Enviar Ticket";
+            
+            // Ocultar mensaje después de 5 segundos
+            setTimeout(() => {
+                mensajeDiv.style.display = 'none';
+            }, 5000);
+        }
+    });
+</script>
+
+</body>
+</html>
